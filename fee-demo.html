@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fee Reminder – Live Demo</title>
+<style>
+  :root { --navy:#1f3a5f; --bg:#f4f6f9; --line:#dde3ea; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; background:var(--bg); color:#222; }
+  header { background:var(--navy); color:#fff; padding:14px 20px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  header h1 { margin:0; font-size:18px; } header small { opacity:.8; display:block; font-weight:normal; margin-top:2px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button, select, input { font:inherit; }
+  button { border:0; border-radius:6px; padding:8px 14px; cursor:pointer; background:#fff; color:var(--navy); font-weight:bold; }
+  button.primary { background:#25d366; color:#fff; } button.ghost { background:rgba(255,255,255,.15); color:#fff; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  .note { background:#fff8e1; border:1px solid #f1dc9a; border-radius:8px; padding:10px 14px; margin-bottom:14px; font-size:14px; }
+  .tabs { display:flex; gap:4px; flex-wrap:wrap; border-bottom:2px solid var(--line); margin-bottom:12px; }
+  .tab { padding:9px 16px; cursor:pointer; border-radius:6px 6px 0 0; background:#e7ecf2; font-size:14px; }
+  .tab.on { background:#fff; font-weight:bold; border:2px solid var(--line); border-bottom:2px solid #fff; margin-bottom:-2px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; overflow:auto; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th { background:var(--navy); color:#fff; text-align:left; padding:8px 10px; white-space:nowrap; }
+  td { padding:7px 10px; border-bottom:1px solid #eef1f5; white-space:nowrap; }
+  .st { padding:3px 9px; border-radius:10px; font-weight:bold; font-size:12px; }
+  .Paid { background:#b7e1cd; color:#0b5d2a; } .Soon { background:#fff2cc; color:#7a5b00; }
+  .Today { background:#f9cb9c; color:#7a3b00; } .Over { background:#f4c7c3; color:#9c1c12; } .Off { background:#e0e0e0; color:#666; }
+  a.wa { background:#25d366; color:#fff; text-decoration:none; padding:4px 10px; border-radius:5px; font-size:12px; font-weight:bold; }
+  .empty { padding:30px; text-align:center; color:#777; }
+  .email { max-width:560px; margin:14px auto; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#fff; }
+  .email .h { background:var(--navy); color:#fff; padding:14px 18px; font-size:18px; font-weight:bold; }
+  .email .b { padding:18px; line-height:1.6; } .email .f { background:#f5f7fa; color:#777; font-size:12px; padding:10px 18px; }
+  .subj { max-width:560px; margin:14px auto 0; font-size:13px; color:#555; }
+  .log { font-size:13px; padding:10px 14px; } .log div { padding:3px 0; border-bottom:1px dashed #e5e9ef; }
+  dialog { border:0; border-radius:10px; padding:20px; width:min(420px,92vw); box-shadow:0 10px 40px rgba(0,0,0,.3); }
+  dialog label { display:block; margin:10px 0 3px; font-weight:bold; font-size:13px; }
+  dialog select, dialog input { width:100%; padding:7px; border:1px solid #bbb; border-radius:4px; }
+  .stats { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .stat { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 16px; min-width:150px; }
+  .stat b { display:block; font-size:20px; color:var(--navy); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bright Future Classes – Fee Reminder <small>Live demo · fake students · nothing is really sent</small></h1>
+  <div class="bar">
+    <span id="today" style="font-weight:bold"></span>
+    <button class="ghost" onclick="shift(1)">Next day ▶</button>
+    <button class="ghost" onclick="reset()">Reset</button>
+    <select id="lang" onchange="render()"><option>English</option><option>Hindi</option><option>Marathi</option></select>
+    <button onclick="openPay()">Record Payment</button>
+    <button class="primary" onclick="runReminders()">Send Reminders Now</button>
+  </div>
+</header>
+<main>
+  <div class="note"><b>How to try it:</b> 1) click <b>Send Reminders Now</b> to see who gets reminded today · 2) click <b>Next day ▶</b> a few times and repeat to watch reminders follow the rules (3 days before, due day, then every 3 days when overdue, max 4) · 3) <b>Record Payment</b> moves the due date forward and resets the reminders · 4) switch the language to Hindi or Marathi.</div>
+  <div class="stats" id="stats"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="view"></div>
+</main>
+
+<dialog id="payDlg">
+  <h3 style="margin-top:0">Record Payment</h3>
+  <label>Student</label><select id="pStu" onchange="payPick()"></select>
+  <label>Amount (₹)</label><input id="pAmt" type="number">
+  <label>Months covered</label><input id="pMon" type="number" min="1" max="12" value="1">
+  <label>Mode</label><select id="pMode"><option>UPI</option><option>Cash</option><option>Bank</option></select>
+  <div style="margin-top:16px;display:flex;gap:8px"><button class="primary" onclick="savePay()">Save payment</button><button style="background:#e5e8ec" onclick="payDlg.close()">Cancel</button></div>
+</dialog>
+
+<script>
+var CFG = { cls: 'Bright Future Classes', owner: 'Mr. Patil', phone: '98XXXXXXXX', upi: 'brightfuture@upi', before: 3, repeat: 3, max: 4 };
+var TPL = {
+  English: {
+    Before: 'Dear {parent}, this is a gentle reminder that the fee of {amount} for {student} at {class} is due on {due_date}. You can pay via UPI: {upi}. For any query, call {owner_phone}. Thank you.',
+    Due: 'Dear {parent}, the fee of {amount} for {student} at {class} is due today ({due_date}). Kindly pay via UPI: {upi}. For any query, call {owner_phone}. Thank you.',
+    Overdue: 'Dear {parent}, the fee of {amount} for {student} at {class} was due on {due_date} and is now {days_overdue} days overdue. Kindly pay at the earliest via UPI: {upi}. For any query, call {owner_phone}. Thank you.' },
+  Hindi: {
+    Before: 'प्रिय {parent}, यह एक विनम्र स्मरण है कि {class} में {student} की {amount} की फीस {due_date} को देय है। कृपया UPI ({upi}) से भुगतान करें। किसी भी प्रश्न के लिए {owner_phone} पर संपर्क करें। धन्यवाद।',
+    Due: 'प्रिय {parent}, {class} में {student} की {amount} की फीस आज ({due_date}) देय है। कृपया UPI ({upi}) से भुगतान करें। किसी भी प्रश्न के लिए {owner_phone} पर संपर्क करें। धन्यवाद।',
+    Overdue: 'प्रिय {parent}, {class} में {student} की {amount} की फीस {due_date} को देय थी और अब {days_overdue} दिन से बकाया है। कृपया शीघ्र UPI ({upi}) से भुगतान करें। किसी भी प्रश्न के लिए {owner_phone} पर संपर्क करें। धन्यवाद।' },
+  Marathi: {
+    Before: 'प्रिय {parent}, {class} मधील {student} याची {amount} ची फी {due_date} रोजी देय आहे, याची कृपया नोंद घ्यावी. कृपया UPI ({upi}) द्वारे भरणा करा. काही शंका असल्यास {owner_phone} वर संपर्क साधा. धन्यवाद.',
+    Due: 'प्रिय {parent}, {class} मधील {student} याची {amount} ची फी आज ({due_date}) देय आहे. कृपया UPI ({upi}) द्वारे भरणा करा. काही शंका असल्यास {owner_phone} वर संपर्क साधा. धन्यवाद.',
+    Overdue: 'प्रिय {parent}, {class} मधील {student} याची {amount} ची फी {due_date} रोजी देय होती आणि आता {days_overdue} दिवस थकीत आहे. कृपया लवकर UPI ({upi}) द्वारे भरणा करा. काही शंका असल्यास {owner_phone} वर संपर्क साधा. धन्यवाद.' }
+};
+var FOOT = { English: 'Please ignore if already paid.', Hindi: 'यदि आप पहले ही भुगतान कर चुके हैं तो कृपया इसे अनदेखा करें।', Marathi: 'आपण आधीच भरणा केला असल्यास कृपया याकडे दुर्लक्ष करावे.' };
+var DEMO = [
+  ['Aarav Sharma','Rajesh Sharma','10th SSC Morning',2500,20,0,1,1],['Diya Patil','Sunita Patil','10th SSC Morning',2500,15,0,1,0],
+  ['Vihaan Kulkarni','Anil Kulkarni','9th CBSE Evening',2000,10,0,1,1],['Ananya Joshi','Meera Joshi','10th SSC Morning',2500,3,0,1,1],
+  ['Rohan Deshmukh','Prakash Deshmukh','12th Science',3500,2,0,1,0],['Isha Gupta','Vikas Gupta','9th CBSE Evening',2000,1,0,1,1],
+  ['Kabir Singh','Harpreet Singh','12th Science',3500,0,0,1,1],['Saanvi More','Deepak More','8th SSC Evening',1500,-1,0,1,0],
+  ['Arjun Nair','Suresh Nair','11th Commerce',3000,-3,0,1,1],['Myra Shaikh','Imran Shaikh','11th Commerce',3000,-5,1,1,0],
+  ['Advait Jadhav','Sachin Jadhav','8th SSC Evening',1500,-6,1,1,1],['Kiara Mehta','Jignesh Mehta','12th Science',3500,-9,2,1,1],
+  ['Reyansh Pawar','Santosh Pawar','9th CBSE Evening',2000,-12,3,1,0],['Navya Iyer','Ramesh Iyer','11th Commerce',3000,-15,4,1,1],
+  ['Shaurya Bhosale','Ganesh Bhosale','10th SSC Morning',2500,0,0,0,1]
+];
+var DAY = 86400000, base, today, S, pays, plans, logs, tab = 'Students';
+
+function dn(d) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); }
+function dt(n) { var u = new Date(n * DAY); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()); }
+function fmt(n) { return dt(n).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); }
+function addMonths(n, k) { var d = dt(n), t = new Date(d.getFullYear(), d.getMonth() + k, 1), last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); return dn(new Date(t.getFullYear(), t.getMonth(), Math.min(d.getDate(), last))); }
+function inr(x) { var s = Math.round(x).toString(), l = s.slice(-3), r = s.slice(0, -3); if (r) l = r.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + l; return '₹' + l; }
+function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function cycles(s) { var n = 0; while (n < 60 && addMonths(s.due, n) <= today) n++; return n; }
+function amount(s) { return s.fee * Math.max(1, cycles(s)); }
+function status(s) {
+  if (!s.active) return ['Inactive', 'Off']; var d = s.due - today;
+  if (d < 0) return ['Overdue (' + (-d) + (d === -1 ? ' day)' : ' days)'), 'Over'];
+  if (d === 0) return ['Due Today', 'Today']; if (d <= CFG.before) return ['Due Soon', 'Soon']; return ['Paid', 'Paid'];
+}
+function msg(s, type) {
+  var v = { parent: s.parent, student: s.name, amount: inr(amount(s)), due_date: fmt(s.due), class: CFG.cls, upi: CFG.upi, owner_phone: CFG.phone, days_overdue: Math.max(0, today - s.due) };
+  return TPL[lang()][type].replace(/\{(\w+)\}/g, function (a, k) { return v[k] !== undefined ? v[k] : a; });
+}
+function lang() { return document.getElementById('lang').value; }
+function link(s, m) { return 'https://wa.me/?text=' + encodeURIComponent(m); }
+function planFor() {
+  var out = [];
+  S.forEach(function (s) {
+    if (!s.active) return; var d = s.due - today, type = null;
+    if (d === 0) type = 'Due'; else if (d > 0 && d === CFG.before) type = 'Before';
+    else if (d < 0 && (-d) % CFG.repeat === 0 && s.sent < CFG.max) type = 'Overdue';
+    if (type) out.push({ s: s, type: type });
+  });
+  return out.sort(function (a, b) { return ({ Overdue: 0, Due: 1, Before: 2 })[a.type] - ({ Overdue: 0, Due: 1, Before: 2 })[b.type]; });
+}
+
+function reset() {
+  base = dn(new Date()); today = base; pays = []; plans = []; logs = []; tab = 'Students';
+  S = DEMO.map(function (d, i) { return { id: 'S' + ('00' + (i + 1)).slice(-3), name: d[0], parent: d[1], batch: d[2], fee: d[3], due: today + d[4], sent: d[5], active: !!d[6], hasEmail: !!d[7], phone: '90000000' + ('0' + (i + 1)).slice(-2) }; });
+  render();
+}
+function shift(n) { today += n; plans = []; render(); }
+function runReminders() {
+  plans = planFor(); var emails = 0;
+  plans.forEach(function (p) { if (p.s.hasEmail) emails++; if (p.type === 'Overdue') p.s.sent++; });
+  logs.unshift('<b>' + fmt(today) + '</b> – ' + plans.length + ' reminder(s), ' + emails + ' email(s) sent (simulated), ' + plans.filter(function (p) { return true; }).length + ' on the WhatsApp list.');
+  tab = plans.length ? "Today's WhatsApp List" : tab; render();
+  if (!plans.length) alert('Nothing is due for a reminder on ' + fmt(today) + '. Try "Next day ▶".');
+}
+
+function render() {
+  document.getElementById('today').textContent = 'Today: ' + fmt(today);
+  var pend = S.filter(function (s) { return s.active && s.due <= today; });
+  var tot = pend.reduce(function (t, s) { return t + amount(s); }, 0);
+  var col = pays.reduce(function (t, p) { return t + p.amt; }, 0);
+  document.getElementById('stats').innerHTML =
+    '<div class="stat">Pending fees<b>' + inr(tot) + '</b>' + pend.length + ' students</div>' +
+    '<div class="stat">Collected (this demo)<b>' + inr(col) + '</b>' + pays.length + ' payments</div>' +
+    '<div class="stat">Reminders today<b>' + plans.length + '</b>after "Send Reminders Now"</div>';
+  var names = ['Students', "Today's WhatsApp List", 'Email Preview', 'Payments', 'Reminder Log'];
+  document.getElementById('tabs').innerHTML = names.map(function (n) { return '<div class="tab' + (n === tab ? ' on' : '') + '" onclick="tab=\'' + n.replace("'", "\\'") + '\';render()">' + n + '</div>'; }).join('');
+  var h = '';
+  if (tab === 'Students') {
+    h = '<table><tr><th>ID</th><th>Student</th><th>Parent</th><th>Batch</th><th>Fee</th><th>Next due</th><th>Status</th><th>Overdue sent</th></tr>' +
+      S.map(function (s) { var st = status(s); return '<tr><td>' + s.id + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.parent) + '</td><td>' + esc(s.batch) + '</td><td>' + inr(s.fee) + '</td><td>' + fmt(s.due) + '</td><td><span class="st ' + st[1] + '">' + st[0] + '</span></td><td>' + s.sent + ' / ' + CFG.max + '</td></tr>'; }).join('') + '</table>';
+  } else if (tab === "Today's WhatsApp List") {
+    h = plans.length ? '<table><tr><th>Student</th><th>Parent</th><th>Type</th><th>Amount</th><th>Message preview</th><th></th></tr>' + plans.map(function (p) {
+      var m = msg(p.s, p.type); return '<tr><td>' + esc(p.s.name) + '</td><td>' + esc(p.s.parent) + '</td><td>' + p.type + '</td><td>' + inr(amount(p.s)) + '</td><td style="white-space:normal;max-width:380px;font-size:12px">' + esc(m) + '</td><td><a class="wa" target="_blank" rel="noopener" href="' + link(p.s, m) + '">Send on WhatsApp</a></td></tr>'; }).join('') + '</table>'
+      : '<div class="empty">Click <b>Send Reminders Now</b> to build today\'s list.</div>';
+  } else if (tab === 'Email Preview') {
+    var p = plans.filter(function (x) { return x.s.hasEmail; })[0];
+    h = p ? (function () { var m = msg(p.s, p.type), a = inr(amount(p.s)); return '<div class="subj"><b>To:</b> ' + esc(p.s.parent) + ' &nbsp; <b>Subject:</b> Fee reminder – ' + esc(p.s.name) + ' – ' + CFG.cls + '</div><div class="email"><div class="h">' + CFG.cls + '</div><div class="b"><p>' + esc(m).split(esc(a)).join('<b>' + esc(a) + '</b>') + '</p><p style="font-size:14px;color:#444">Amount: <b>' + a + '</b><br>UPI ID: ' + CFG.upi + '<br>Contact: ' + CFG.phone + '</p></div><div class="f">' + FOOT[lang()] + '</div></div>'; })()
+      : '<div class="empty">Click <b>Send Reminders Now</b> (with a student who has an email) to preview the email parents receive.</div>';
+  } else if (tab === 'Payments') {
+    h = pays.length ? '<table><tr><th>Date</th><th>Student</th><th>Amount</th><th>Months</th><th>Mode</th></tr>' + pays.map(function (p) { return '<tr><td>' + fmt(p.d) + '</td><td>' + esc(p.name) + '</td><td>' + inr(p.amt) + '</td><td>' + p.mon + '</td><td>' + p.mode + '</td></tr>'; }).join('') + '</table>' : '<div class="empty">No payments yet. Click <b>Record Payment</b>.</div>';
+  } else {
+    h = logs.length ? '<div class="log">' + logs.map(function (l) { return '<div>' + l + '</div>'; }).join('') + '</div>' : '<div class="empty">Nothing logged yet.</div>';
+  }
+  document.getElementById('view').innerHTML = '<div class="card">' + h + '</div>';
+}
+
+var payDlg = document.getElementById('payDlg');
+function openPay() {
+  document.getElementById('pStu').innerHTML = S.filter(function (s) { return s.active; }).map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + ' (' + status(s)[0] + ')</option>'; }).join('');
+  payPick(); payDlg.showModal();
+}
+function stu(id) { return S.filter(function (s) { return s.id === id; })[0]; }
+function payPick() { var s = stu(document.getElementById('pStu').value); document.getElementById('pAmt').value = s.fee; document.getElementById('pMon').value = 1; }
+function savePay() {
+  var s = stu(document.getElementById('pStu').value), mon = Math.max(1, parseInt(document.getElementById('pMon').value, 10) || 1), amt = +document.getElementById('pAmt').value;
+  if (!(amt > 0)) { alert('Enter an amount'); return; }
+  s.due = addMonths(s.due, mon); s.sent = 0; pays.unshift({ d: today, name: s.name, amt: amt, mon: mon, mode: document.getElementById('pMode').value });
+  plans = plans.filter(function (p) { return p.s !== s; }); payDlg.close(); tab = 'Students'; render();
+  alert(inr(amt) + ' recorded for ' + s.name + '.\nNext due date: ' + fmt(s.due) + ' · Status: ' + status(s)[0]);
+}
+reset();
+</script>
+</body>
+</html>

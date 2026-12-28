@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chaitanya Gaikar – Automation</title>
+<style>
+:root { --bg:#0c0b0a; --panel:#151311; --line:#2a2622; --ink:#f6f2ec; --soft:#a39b91; --mint:#ff7a2f; --amber:#ffd166; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.6; overflow-x:hidden; }
+a { color:inherit; }
+.wrap { max-width:1180px; margin:0 auto; padding:0 24px; }
+.mono { font-family:ui-monospace,Consolas,monospace; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--soft); }
+#bar { position:fixed; left:0; top:0; height:3px; width:0; background:linear-gradient(90deg,var(--mint),var(--amber)); z-index:50; }
+
+nav { position:absolute; inset:0 0 auto; z-index:5; }
+nav .wrap { display:flex; justify-content:space-between; align-items:center; padding-top:22px; gap:12px; }
+nav b { font-size:16px; }
+nav a { text-decoration:none; font-size:14px; border:1px solid var(--line); border-radius:40px; padding:7px 18px; background:rgba(21,19,17,.7); }
+
+.hero { position:relative; min-height:100vh; display:flex; align-items:center; overflow:hidden; }
+.hero::before { content:""; position:absolute; width:900px; height:900px; right:-250px; top:-200px; background:radial-gradient(closest-side,rgba(255,122,47,.16),transparent); }
+#arm { position:absolute; right:0; top:0; width:62%; height:100%; touch-action:pan-y; }
+.hero .wrap { position:relative; width:100%; pointer-events:none; }
+.hero .wrap a { pointer-events:auto; }
+h1 { font-size:clamp(44px,7.4vw,104px); line-height:.98; letter-spacing:-.045em; font-weight:800; margin:18px 0; }
+h1 .line { display:block; overflow:hidden; padding-bottom:.06em; }
+h1 .line span { display:block; }
+h1 em { font-style:normal; background:linear-gradient(90deg,var(--mint),#ffd166,var(--mint)); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; }
+.lead { max-width:430px; color:var(--soft); font-size:17px; margin-bottom:28px; }
+.btn { display:inline-block; text-decoration:none; font-weight:700; border-radius:40px; padding:14px 26px; margin:0 8px 10px 0; background:var(--mint); color:#1a0b02; transition:transform .15s, box-shadow .25s; }
+.btn:hover, .btn:focus-visible { box-shadow:0 0 34px rgba(255,122,47,.45); }
+.btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+.status { position:absolute; right:24px; bottom:26px; }
+.status i { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--mint); margin-right:8px; }
+
+.marquee { border-block:1px solid var(--line); overflow:hidden; white-space:nowrap; padding:18px 0; }
+.marquee div { display:inline-block; }
+.marquee span { font-size:30px; font-weight:800; letter-spacing:-.02em; padding:0 24px; color:#3d362f; }
+.marquee span:nth-child(even) { color:var(--ink); }
+
+section { padding:110px 0 0; }
+h2 { font-size:clamp(32px,4.6vw,58px); line-height:1.05; letter-spacing:-.035em; margin:10px 0 40px; }
+h3 { font-size:21px; letter-spacing:-.01em; margin-bottom:8px; }
+.panel { position:relative; background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:28px; overflow:hidden; transition:transform .2s, border-color .25s; }
+.panel::after { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(320px circle at var(--mx,-400px) var(--my,-400px),rgba(255,122,47,.14),transparent 70%); }
+.panel:hover { border-color:#6a4126; }
+.panel p { color:var(--soft); }
+.panel p b { color:var(--ink); }
+
+.three { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+.three .panel strong { display:block; font-size:54px; line-height:1; color:#3a2f25; margin-bottom:30px; }
+
+.demo { display:grid; grid-template-columns:1.1fr .9fr; gap:40px; align-items:center; padding:44px; }
+.demo p { margin-bottom:14px; }
+.phone { justify-self:center; width:290px; height:470px; border:8px solid #26221e; border-radius:40px; background:#110f0d; padding:18px 12px; display:flex; flex-direction:column; justify-content:flex-end; gap:8px; overflow:hidden; }
+.phone .top { margin-bottom:auto; text-align:center; }
+.msg { align-self:flex-start; max-width:88%; background:#252019; border-radius:4px 14px 14px 14px; padding:9px 12px; font-size:13px; }
+.msg.out { align-self:flex-end; background:#8a3f12; border-radius:14px 4px 14px 14px; }
+
+.bento { display:grid; grid-template-columns:repeat(6,1fr); gap:18px; }
+.bento .panel:nth-child(1), .bento .panel:nth-child(4) { grid-column:span 4; }
+.bento .panel:nth-child(2), .bento .panel:nth-child(3) { grid-column:span 2; }
+.viz { height:170px; margin:-6px 0 20px; border-radius:14px; background:#0a0908; border:1px solid var(--line); position:relative; overflow:hidden; }
+.term { padding:16px 18px; font:13px/1.9 ui-monospace,Consolas,monospace; color:var(--mint); white-space:pre; }
+.cal { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; padding:20px; }
+.cal i { aspect-ratio:1; border-radius:5px; background:#221e1a; }
+.tiles { display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:repeat(3,1fr); gap:6px; padding:12px; }
+.tiles i { border-radius:6px; }
+.fan i { position:absolute; left:50%; top:34px; width:74px; height:106px; margin-left:-37px; border-radius:9px; background:#f4f6fb; color:#c0262d; font:700 26px/106px serif; text-align:center; transform-origin:50% 160%; box-shadow:0 6px 18px rgba(0,0,0,.45); transition:transform .5s cubic-bezier(.2,1.4,.4,1); }
+.fan i:nth-child(even) { color:#1c1917; }
+
+.two { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+.cta { text-align:center; padding:130px 24px; }
+.cta h2 { max-width:800px; margin:0 auto 24px; }
+.cta p { color:var(--soft); max-width:480px; margin:0 auto 30px; }
+footer { border-top:1px solid var(--line); padding:28px 0 40px; }
+
+.ring { position:fixed; width:30px; height:30px; border:1.5px solid var(--mint); border-radius:50%; transform:translate(-50%,-50%); pointer-events:none; z-index:99; transition:width .2s,height .2s,background .2s; }
+.ring.big { width:60px; height:60px; background:rgba(255,122,47,.14); }
+
+@media (max-width:900px) {
+  .hero { flex-direction:column; justify-content:flex-start; padding-top:90px; }
+  #arm { position:relative; width:100%; height:360px; order:2; }
+  .status { display:none; }
+  .three, .two, .demo { grid-template-columns:1fr; }
+  .demo { padding:24px; }
+  .bento .panel:nth-child(n) { grid-column:span 6; }
+  section { padding-top:80px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  h1 .line span { animation:up .9s cubic-bezier(.2,.8,.2,1) both; }
+  h1 .line:nth-child(2) span { animation-delay:.1s; }
+  h1 .line:nth-child(3) span { animation-delay:.2s; }
+  h1 em { animation:sheen 5s linear infinite; }
+  .marquee div { animation:slide 26s linear infinite; }
+  .status i { animation:blink 1.4s infinite; }
+  .js .reveal { opacity:0; translate:0 36px; transition:opacity .7s, translate .7s, transform .2s, border-color .25s; }
+  .js .reveal.seen { opacity:1; translate:0 0; }
+  .msg { animation:pop .45s both; }
+}
+@keyframes up { from { transform:translateY(105%); } }
+@keyframes sheen { to { background-position:-200% 0; } }
+@keyframes slide { to { transform:translateX(-50%); } }
+@keyframes blink { 50% { opacity:.25; } }
+@keyframes pop { from { opacity:0; transform:translateY(14px) scale(.94); } }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<nav><div class="wrap"><b>Chaitanya Gaikar</b><a href="#talk">Talk to me</a></div></nav>
+
+<header class="hero">
+  <canvas id="arm" role="img" aria-label="Animated 3D robot arm moving a box from one pad to another"></canvas>
+  <div class="wrap">
+    <div class="mono">Automation &amp; Robotics Engineer · B.Tech 2025 · Pune</div>
+    <h1><span class="line"><span>I automate</span></span><span class="line"><span>the boring</span></span><span class="line"><span><em id="rot">part.</em></span></span></h1>
+    <p class="lead">Repetitive office work and small shop-floor tasks, turned into things that run on their own.</p>
+    <a class="btn" href="#demo">Try the demo</a><a class="btn ghost" href="#work">See my work</a>
+  </div>
+  <div class="status mono"><i></i>Pick and place, running live</div>
+</header>
+
+<div class="marquee" aria-hidden="true"><div id="mq"><span>Cobots</span><span>PLC</span><span>Vision</span><span>Python</span><span>Google Sheets</span><span>CAD</span></div></div>
+
+<main class="wrap">
+  <section>
+    <div class="mono">01 · Services</div>
+    <h2>What I can help with</h2>
+    <div class="three">
+      <div class="panel"><strong>A</strong><h3>Follow-ups and reports</h3><p>Reminders, follow-ups and simple reports that someone does by hand today.</p></div>
+      <div class="panel"><strong>B</strong><h3>Small software tools</h3><p>Built around Google Sheets and Python.</p></div>
+      <div class="panel"><strong>C</strong><h3>Shop-floor questions</h3><p>Cobot, PLC and camera-check questions for a small setup.</p></div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="mono">02 · Try it</div>
+    <h2>Fee reminders for<br>coaching classes</h2>
+    <div class="panel demo">
+      <div>
+        <p><b>Problem:</b> someone has to remember who owes fees and message each parent.</p>
+        <p><b>What it does:</b> the full version runs in Google Sheets. It emails parents before and after the due date, prepares WhatsApp messages you send with one tap, and records payments. English, Hindi and Marathi.</p>
+        <p><b>What it does not do:</b> collect payments online or send WhatsApp messages by itself. A free Gmail account can send about 100 emails a day.</p>
+        <a class="btn" href="fee-demo.html">Open the live demo</a>
+        <p class="mono">Made-up students · nothing is sent</p>
+      </div>
+      <div class="phone" id="phone" aria-hidden="true"><div class="top mono">Example chat</div></div>
+    </div>
+  </section>
+
+  <section id="work">
+    <div class="mono">03 · My work</div>
+    <h2>Things I've built</h2>
+    <div class="bento">
+      <div class="panel"><div class="viz term" id="term" aria-hidden="true"></div><h3>Offline AI agent</h3><p>Runs a small language model on a phone with Termux, Python and SQLite. I leaned on AI for much of the code; setup, debugging and decisions were mine.</p></div>
+      <div class="panel"><div class="viz cal" id="cal" aria-hidden="true"></div><h3>LinkedIn post tool</h3><p>A small tool that posts to my own LinkedIn on a schedule.</p></div>
+      <div class="panel"><div class="viz tiles" id="tiles" aria-hidden="true"></div><h3>Photo sorting app</h3><p>An Android app in Kotlin to sort my own photo library.</p></div>
+      <div class="panel"><div class="viz fan" id="fan" aria-hidden="true"><i>A♥</i><i>K♠</i><i>Q♦</i><i>J♣</i></div><h3>Card game</h3><p>A game for friends with four card games in it.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="mono">04 · Background</div>
+    <h2>Where I've worked<br>and helped</h2>
+    <div class="two">
+      <div class="panel"><h3>Vision inspection</h3><p>I worked on a camera-based inspection application, including QR code and part presence checks. It belongs to my employer, so I can't show or offer it here.</p></div>
+      <div class="panel"><h3>Community</h3><p>I run The Robotics Conference, a small volunteer robotics community in Pune, and contribute to Open Source Robotics.</p></div>
+    </div>
+  </section>
+</main>
+
+<div class="cta" id="talk">
+  <h2>Tell me one task that takes too long</h2>
+  <p>We can start with a small fixed piece of work, so you can judge before doing more.</p>
+  <a class="btn" href="https://www.linkedin.com/in/chaitanya-gaikar69/" target="_blank" rel="noopener">Message me on LinkedIn</a>
+</div>
+<footer><div class="wrap mono">Demos here are my own examples, not client projects.</div></footer>
+
+<script>
+(function () {
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  function $(id) { return document.getElementById(id); }
+  function all(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+
+  /* ---------- 3D robot arm, drawn on a 2D canvas ---------- */
+  (function () {
+    var cv = $('arm'), ctx = cv.getContext('2d'), W = 0, H = 0, visible = true;
+    var look = 0, lookT = 0, tilt = 0, tiltT = 0, cam = {}, faces = [];
+    var A = { yaw: -0.85, r: 2.5 }, B = { yaw: 0.95, r: 2.4 };
+    var MINT = [255, 122, 47], AMBER = [255, 209, 102], SHELL = [232, 226, 216], DARK = [72, 66, 60];
+
+    function size() {
+      var r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+      W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+    }
+    function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+    function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+    function mul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+    function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    function unit(a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return mul(a, 1 / l); }
+    function polar(yaw, r, y) { return [Math.sin(yaw) * r, y, Math.cos(yaw) * r]; }
+
+    function project(p) {
+      var cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      var x = p[0] * cy - p[2] * sy, z = p[0] * sy + p[2] * cy, y = p[1] - 1.1;
+      var y2 = y * cp + z * sp, z2 = z * cp - y * sp;
+      var depth = 10 - z2, f = cam.f / depth;
+      return [W / 2 + x * f, H * 0.53 - y2 * f, depth];
+    }
+    function face(pts, rgb) {
+      var n = unit(cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])));
+      var light = 0.38 + 0.62 * Math.abs(n[0] * -0.42 + n[1] * 0.72 + n[2] * 0.55);
+      var p = pts.map(project), z = 0;
+      p.forEach(function (q) { z += q[2]; });
+      faces.push({ p: p, z: z / p.length, c: 'rgb(' + rgb.map(function (v) { return Math.round(Math.min(255, v * light)); }).join(',') + ')' });
+    }
+    // Faceted cylinder from a to b. Cut into slices so the depth sorting stays correct.
+    function tube(a, b, r0, r1, rgb, slices) {
+      var dir = unit(sub(b, a)), side = unit(cross(dir, Math.abs(dir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), up = cross(dir, side);
+      var N = 18, K = slices || 1;
+      function ring(t) {
+        var c = add(a, mul(sub(b, a), t)), r = r0 + (r1 - r0) * t, out = [];
+        for (var i = 0; i < N; i++) { var an = i / N * 6.2832; out.push(add(c, add(mul(side, Math.cos(an) * r), mul(up, Math.sin(an) * r)))); }
+        return out;
+      }
+      var prev = ring(0);
+      face(prev, rgb);
+      for (var k = 1; k <= K; k++) {
+        var next = ring(k / K);
+        for (var i = 0; i < N; i++) { var j = (i + 1) % N; face([prev[i], prev[j], next[j], next[i]], rgb); }
+        prev = next;
+      }
+      face(prev, rgb);
+    }
+    function joint(p, axis, r, w) {
+      tube(sub(p, mul(axis, w)), add(p, mul(axis, w)), r, r, DARK);
+      tube(add(p, mul(axis, w)), add(p, mul(axis, w + 0.04)), r * 0.6, r * 0.6, MINT);
+      tube(sub(p, mul(axis, w + 0.04)), sub(p, mul(axis, w)), r * 0.6, r * 0.6, MINT);
+    }
+    function box(c, yaw, s, rgb) {
+      var u = polar(yaw, s, 0), v = polar(yaw + Math.PI / 2, s, 0), h = [0, s, 0];
+      function P(i, j, k) { return add(add(add(c, mul(u, i)), mul(v, j)), mul(h, k)); }
+      face([P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1)], rgb);
+      face([P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1)], rgb);
+      face([P(-1, 1, -1), P(1, 1, -1), P(1, 1, 1), P(-1, 1, 1)], rgb);
+      face([P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1)], rgb);
+      face([P(-1, -1, -1), P(-1, 1, -1), P(-1, 1, 1), P(-1, -1, 1)], rgb);
+    }
+    function line(a, b, color, w) {
+      var p = project(a), q = project(b);
+      ctx.strokeStyle = color; ctx.lineWidth = w || 1; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+    }
+    function ring(c, r, color) {
+      for (var i = 0; i < 40; i++) line(add(c, polar(i / 40 * 6.2832, r, 0)), add(c, polar((i + 1) / 40 * 6.2832, r, 0)), color, 2);
+    }
+
+    // One move: above pick, down, close, up, swing, down, open, up.
+    function pose(t) {
+      var T = 7, n = Math.floor(t / T), u = (t % T) / T;
+      var from = n % 2 ? B : A, to = n % 2 ? A : B, HI = 1.45, LO = 0.32;
+      var keys = [[0, from, HI, 1], [0.14, from, LO, 1], [0.22, from, LO, 0], [0.36, from, HI, 0], [0.64, to, HI, 0], [0.78, to, LO, 0], [0.86, to, LO, 1], [1, to, HI, 1]];
+      var i = 0; while (u > keys[i + 1][0]) i++;
+      var a = keys[i], b = keys[i + 1], k = (u - a[0]) / (b[0] - a[0]); k = k * k * (3 - 2 * k);
+      function mix(x, y) { return x + (y - x) * k; }
+      var held = u >= 0.2 && u < 0.82;
+      return { yaw: mix(a[1].yaw, b[1].yaw), r: mix(a[1].r, b[1].r), y: mix(a[2], b[2]), open: mix(a[3], b[3]), held: held, rest: u < 0.2 ? from : to };
+    }
+
+    function draw(t) {
+      look += (lookT - look) * 0.05; tilt += (tiltT - tilt) * 0.05;
+      cam = { yaw: look + 0.12 * Math.sin(t * 0.25), pitch: 0.42 + tilt, f: Math.min(W * 1.35, H * 1.45) };
+      var p = pose(t);
+      ctx.clearRect(0, 0, W, H);
+
+      for (var g = -5; g <= 5; g++) {
+        var fade = 'rgba(255,209,102,' + (0.17 - Math.abs(g) * 0.025) + ')';
+        line([g * 0.8, 0, -4], [g * 0.8, 0, 4], fade); line([-4, 0, g * 0.8], [4, 0, g * 0.8], fade);
+      }
+      ring(polar(A.yaw, A.r, 0), 0.45, 'rgba(255,122,47,.75)');
+      ring(polar(B.yaw, B.r, 0), 0.45, 'rgba(255,209,102,.75)');
+      ring([0, 0, 0], 1.05, 'rgba(255,209,102,.25)');
+
+      // inverse kinematics: tool point -> wrist -> elbow
+      var L1 = 1.85, L2 = 1.65, shoulder = [0, 0.95, 0];
+      var out = polar(p.yaw, 1, 0), axis = polar(p.yaw + Math.PI / 2, 1, 0);
+      var tool = polar(p.yaw, p.r, p.y), wrist = add(tool, [0, 0.62, 0]);
+      var dy = wrist[1] - shoulder[1], d = Math.min(Math.hypot(p.r, dy), L1 + L2 - 0.01);
+      var a1 = Math.atan2(dy, p.r) + Math.acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d));
+      var elbow = add(shoulder, add(mul(out, Math.cos(a1) * L1), [0, Math.sin(a1) * L1, 0]));
+
+      faces = [];
+      tube([0, 0, 0], [0, 0.22, 0], 0.72, 0.66, DARK);
+      tube([0, 0.22, 0], [0, 0.72, 0], 0.46, 0.4, SHELL, 2);
+      joint(shoulder, axis, 0.38, 0.34);
+      tube(shoulder, elbow, 0.25, 0.2, SHELL, 7);
+      joint(elbow, axis, 0.29, 0.27);
+      tube(elbow, wrist, 0.19, 0.15, SHELL, 7);
+      joint(wrist, axis, 0.21, 0.2);
+      tube(add(tool, [0, 0.48, 0]), add(tool, [0, 0.27, 0]), 0.13, 0.13, DARK);
+      box(add(tool, [0, 0.27, 0]), p.yaw + Math.PI / 2, 0.07, SHELL);
+      var gap = 0.19 + 0.13 * p.open;
+      [-1, 1].forEach(function (s) {
+        var top = add(add(tool, [0, 0.27, 0]), mul(axis, s * gap));
+        tube(add(tool, [0, 0.27, 0]), top, 0.05, 0.05, DARK);
+        tube(top, add(top, [0, -0.32, 0]), 0.055, 0.04, AMBER);
+      });
+      if (p.held) box(add(tool, [0, -0.02, 0]), p.yaw, 0.18, MINT);
+      else box(polar(p.rest.yaw, p.rest.r, 0.18), p.rest.yaw, 0.18, MINT);
+
+      faces.sort(function (a, b) { return b.z - a.z; });
+      faces.forEach(function (f) {
+        ctx.beginPath();
+        f.p.forEach(function (q, i) { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+        ctx.closePath(); ctx.fillStyle = ctx.strokeStyle = f.c; ctx.lineWidth = 0.8; ctx.fill(); ctx.stroke();
+      });
+    }
+
+    size();
+    addEventListener('resize', function () { size(); if (reduced) draw(1); });
+    if (reduced) { draw(1); return; }
+    addEventListener('pointermove', function (e) { lookT = (e.clientX / innerWidth - 0.5) * 1.4; tiltT = (e.clientY / innerHeight - 0.5) * 0.3; });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(cv);
+    var start = null;
+    requestAnimationFrame(function loop(ms) { if (start === null) start = ms; if (visible) draw((ms - start) / 1000); requestAnimationFrame(loop); });
+  })();
+
+  /* ---------- marquee, project tiles, example chat ---------- */
+  $('mq').innerHTML += $('mq').innerHTML;
+
+  var cal = $('cal'), days = [];
+  for (var i = 0; i < 28; i++) days.push(cal.appendChild(document.createElement('i')));
+  var tiles = $('tiles'), hues = [];
+  for (var j = 0; j < 15; j++) { hues.push([20, 42, 6][j % 3]); tiles.appendChild(document.createElement('i')); }
+  function paint() { hues.forEach(function (h, k) { tiles.children[k].style.background = 'hsl(' + h + ' 55% ' + (32 + (k % 5) * 5) + '%)'; }); }
+  paint();
+
+  var cards = all('#fan i');
+  function fan(spread) { cards.forEach(function (c, k) { c.style.transform = 'rotate(' + (k - 1.5) * spread + 'deg)'; }); }
+  fan(24);
+
+  var lines = ['$ python agent.py', '> loading local model...', '> offline, no cloud', '> database: sqlite', '> ready_'];
+  var chat = [['Dear Sunita, the fee of ₹2,500 for Diya is due on 12 Jan.', 0], ['You can pay by UPI. Thank you.', 0], ['Paid just now 👍', 1], ['Thank you, I will enter it in the sheet.', 0]];
+  var phone = $('phone');
+  function bubble(m) { var d = document.createElement('div'); d.className = 'msg' + (m[1] ? ' out' : ''); d.textContent = m[0]; phone.appendChild(d); }
+
+  if (reduced) {
+    $('term').textContent = lines.join('\n');
+    days.forEach(function (d, k) { if (k % 2 === 0) d.style.background = '#ff7a2f'; });
+    chat.forEach(bubble);
+    return;
+  }
+
+  var typed = 0, text = lines.join('\n'), hold = 0;
+  setInterval(function () {
+    if (typed >= text.length) { if (++hold > 70) { typed = 0; hold = 0; } return; }
+    $('term').textContent = text.slice(0, ++typed);
+  }, 45);
+  var day = 0;
+  setInterval(function () {
+    if (day === days.length) { days.forEach(function (d) { d.style.background = ''; }); day = 0; return; }
+    days[day++].style.background = '#ff7a2f';
+  }, 260);
+  setInterval(function () {
+    // shuffle, then sort by colour, in turns
+    paint.sorted = !paint.sorted;
+    hues.sort(paint.sorted ? function (a, b) { return a - b; } : function () { return Math.random() - 0.5; });
+    paint();
+  }, 1800);
+  all('.tiles i').forEach(function (t) { t.style.transition = 'background .7s'; });
+  var spread = 24;
+  setInterval(function () { spread = spread === 24 ? 36 : 24; fan(spread); }, 2200);
+  var n = 0;
+  setInterval(function () {
+    if (n === chat.length + 2) { all('.msg').forEach(function (m) { m.remove(); }); n = 0; }
+    if (n < chat.length) bubble(chat[n]);
+    n++;
+  }, 1300);
+
+  /* ---------- rotating word ---------- */
+  var words = ['part.', 'follow-ups.', 'reports.', 'small tasks.'], w = 0;
+  setInterval(function () { w = (w + 1) % words.length; $('rot').textContent = words[w]; }, 2600);
+
+  /* ---------- scroll ---------- */
+  addEventListener('scroll', function () {
+    $('bar').style.width = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight) * 100 + '%';
+  }, { passive: true });
+  if ('IntersectionObserver' in window) {
+    document.documentElement.classList.add('js');
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('seen'); io.unobserve(e.target); } });
+    }, { threshold: 0.1 });
+    all('h2, .panel').forEach(function (el) { el.classList.add('reveal'); io.observe(el); });
+  }
+
+  /* ---------- pointer effects ---------- */
+  if (!fine) return;
+  var ringEl = document.body.appendChild(document.createElement('div'));
+  ringEl.className = 'ring';
+  var mx = -100, my = -100, rx = -100, ry = -100;
+  addEventListener('pointermove', function (e) { mx = e.clientX; my = e.clientY; ringEl.classList.toggle('big', !!e.target.closest('a')); });
+  (function follow() { rx += (mx - rx) * 0.18; ry += (my - ry) * 0.18; ringEl.style.left = rx + 'px'; ringEl.style.top = ry + 'px'; requestAnimationFrame(follow); })();
+  all('.btn').forEach(function (b) {
+    b.addEventListener('pointermove', function (e) { var r = b.getBoundingClientRect(); b.style.transform = 'translate(' + (e.clientX - r.left - r.width / 2) * 0.2 + 'px,' + (e.clientY - r.top - r.height / 2) * 0.35 + 'px)'; });
+    b.addEventListener('pointerleave', function () { b.style.transform = ''; });
+  });
+  all('.panel').forEach(function (c) {
+    c.addEventListener('pointermove', function (e) {
+      var r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      c.style.setProperty('--mx', x + 'px'); c.style.setProperty('--my', y + 'px');
+      if (r.width < 700) c.style.transform = 'perspective(900px) rotateX(' + (0.5 - y / r.height) * 5 + 'deg) rotateY(' + (x / r.width - 0.5) * 5 + 'deg)';
+    });
+    c.addEventListener('pointerleave', function () { c.style.transform = ''; });
+  });
+})();
+</script>
+</body>
+</html>
